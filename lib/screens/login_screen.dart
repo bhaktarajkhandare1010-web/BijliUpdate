@@ -45,31 +45,35 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
 
-  void verifyOTP() async {
+  Future<void> verifyOTP() async {
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId,
+        smsCode: otpController.text.trim(),
+      );
 
-    PhoneAuthCredential credential =
-        PhoneAuthProvider.credential(
-          verificationId: verificationId,
-          smsCode: otpController.text,
-        );
+      await auth.signInWithCredential(credential);
 
-    await auth.signInWithCredential(credential);
+      if (!mounted) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const DashboardScreen(),
-      ),
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Login Successful"),
-      ),
-    );
-
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const DashboardScreen(),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? "Login Failed")),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    }
   }
-
 
   @override
   Widget build(BuildContext context) {
